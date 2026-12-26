@@ -558,6 +558,64 @@ describe("App", () => {
     await expect.element(locateDeparture(stopTwo, "MR", "Trip two", "12:06 pm")).toBeVisible();
   });
 
+  it("renders the requested number of soonest departures across routes and destinations", async () => {
+    mockGtfs({
+      schedule: {
+        routes: [{ routeId: "MY_ROUTE", routeShortName: "MR", routeColor: "111111" }],
+        trips: [
+          { tripId: "TRIP_ONE", routeId: "MY_ROUTE", tripHeadsign: "Trip one" },
+          { tripId: "TRIP_TWO", routeId: "MY_ROUTE", tripHeadsign: "Trip one" },
+          { tripId: "TRIP_THREE", routeId: "MY_ROUTE", tripHeadsign: "Trip two" },
+          { tripId: "TRIP_FOUR", routeId: "MY_ROUTE", tripHeadsign: "Trip one" },
+          { tripId: "TRIP_FIVE", routeId: "MY_ROUTE", tripHeadsign: "Trip one" },
+          { tripId: "TRIP_SIX", routeId: "MY_ROUTE", tripHeadsign: "Trip two" },
+        ],
+        stops: [{ stopId: "MY_STOP", stopName: "My stop" }],
+        stopTimes: [
+          { tripId: "TRIP_ONE", stopId: "LAST_STOP", stopSequence: "2" },
+          { tripId: "TRIP_TWO", stopId: "LAST_STOP", stopSequence: "2" },
+          { tripId: "TRIP_THREE", stopId: "LAST_STOP", stopSequence: "2" },
+          { tripId: "TRIP_FOUR", stopId: "LAST_STOP", stopSequence: "2" },
+          { tripId: "TRIP_FIVE", stopId: "LAST_STOP", stopSequence: "2" },
+          { tripId: "TRIP_SIX", stopId: "LAST_STOP", stopSequence: "2" },
+        ],
+      },
+      tripUpdates: {
+        entity: [
+          ["TRIP_ONE", 5],
+          ["TRIP_TWO", 7],
+          ["TRIP_THREE", 6],
+          ["TRIP_FOUR", 9],
+          ["TRIP_FIVE", 10],
+          ["TRIP_SIX", 8],
+        ].map(([tripId, minutes]) => ({
+          tripUpdate: {
+            trip: { tripId },
+            stopTimeUpdate: [
+              {
+                stopId: "MY_STOP",
+                scheduleRelationship: ScheduleRelationship.SCHEDULED,
+                departure: { time: currentUnixTime + 60 * minutes },
+              },
+            ],
+          },
+        })),
+      },
+      alerts: { entity: [] },
+    });
+
+    setSearchParams({ stopIds: "MY_STOP", departureCount: "3" });
+    await page.render(<App />);
+
+    const stop = locateStop("My stop");
+    await expect.element(locateDeparture(stop, "Trip one", "12:05 pm")).toBeVisible();
+    await expect.element(locateDeparture(stop, "Trip two", "12:06 pm")).toBeVisible();
+    await expect.element(locateDeparture(stop, "Trip one", "12:07 pm")).toBeVisible();
+    await expect.element(locateDeparture(stop, "12:08 pm")).not.toBeInTheDocument();
+    await expect.element(locateDeparture(stop, "12:09 pm")).not.toBeInTheDocument();
+    await expect.element(locateDeparture(stop, "12:10 pm")).not.toBeInTheDocument();
+  });
+
   it("does not render the last stop in each trip", async () => {
     mockGtfs({
       schedule: {

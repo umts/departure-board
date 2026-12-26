@@ -13,6 +13,7 @@ export default function App() {
     gtfsRealtimeAlertsUrl,
     stopIds,
     routeIds,
+    departureCount,
     migrateWarning,
   } = useConfig();
 
@@ -22,7 +23,13 @@ export default function App() {
 
   const gtfsAlerts = useGtfsRealtimeAlerts(gtfsRealtimeAlertsUrl);
 
-  const stops = departuresFromGtfs(gtfsSchedule, gtfsTripUpdates, stopIds, routeIds);
+  const stops = departuresFromGtfs(
+    gtfsSchedule,
+    gtfsTripUpdates,
+    stopIds,
+    routeIds,
+    departureCount,
+  );
   const alerts = alertsFromGtfs(gtfsSchedule, gtfsAlerts, stopIds, routeIds);
 
   return stops === undefined || alerts === undefined ? null : (
