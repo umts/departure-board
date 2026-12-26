@@ -2,6 +2,7 @@ import alertsFromGtfs from "./utils/alertsFromGtfs.js";
 import DepartureBoard from "./components/DepartureBoard.jsx";
 import departuresFromGtfs from "./utils/departuresFromGtfs.js";
 import useConfig from "./hooks/useConfig.js";
+import useDailyRefresh from "./hooks/useDailyRefresh.js";
 import useGtfsRealtimeAlerts from "./hooks/useGtfsRealtimeAlerts.js";
 import useGtfsScheduleData from "./hooks/useGtfsScheduleData.js";
 import useGtfsTripUpdates from "./hooks/useGtfsTripUpdates.js";
@@ -13,8 +14,11 @@ export default function App() {
     gtfsRealtimeAlertsUrl,
     stopIds,
     routeIds,
+    autoRefresh,
     migrateWarning,
   } = useConfig();
+
+  useDailyRefresh(autoRefresh);
 
   const gtfsSchedule = useGtfsScheduleData(gtfsScheduleUrl);
 

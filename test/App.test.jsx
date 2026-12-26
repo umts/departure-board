@@ -91,6 +91,12 @@ describe("App", () => {
     await expect.element(page.getByRole("article")).not.toBeInTheDocument();
   });
 
+  it("does not schedule a refresh when auto refresh is disabled", async () => {
+    setSearchParams({ autoRefresh: "false" });
+    await page.render(<App />);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("renders nothing when no data has been fetched", async () => {
     setSearchParams({ stopIds: "MY_STOP" });
     await page.render(<App />);
