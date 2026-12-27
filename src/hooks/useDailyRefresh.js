@@ -9,7 +9,19 @@ export default function useDailyRefresh(enabled) {
       return;
     }
 
-    const timeout = scheduleDailyRefresh(window.location.reload.bind(window.location));
+    // oxlint-disable-next-line no-console
+    const reportFailure = console.error.bind(
+      console,
+      "Scheduled refresh failed; keeping the current board running.",
+    );
+    const refresh = refreshPage.bind(
+      null,
+      window.fetch.bind(window),
+      window.location.replace.bind(window.location),
+      window.location.href,
+      reportFailure,
+    );
+    const timeout = scheduleDailyRefresh(refresh);
     return () => clearTimeout(timeout);
   }, [enabled]);
 }
@@ -28,4 +40,27 @@ export function scheduleDailyRefresh(reload, now = new Date(), random = Math.ran
   }
 
   return setTimeout(reload, nextRefresh - now);
+}
+
+export async function refreshPage(fetchPage, navigate, currentUrl, reportFailure) {
+  const refreshUrl = new URL(currentUrl);
+  refreshUrl.searchParams.set("_refresh", Date.now().toString());
+
+  try {
+    const response = await fetchPage(refreshUrl.href, { cache: "reload" });
+    if (!response.ok) {
+      throw new Error(`Page check returned HTTP ${response.status}.`);
+    }
+
+    const html = await response.text();
+    if (!html.includes('id="root"')) {
+      throw new Error("Page check did not return the departure board app.");
+    }
+
+    navigate(refreshUrl.href);
+    return true;
+  } catch (error) {
+    reportFailure(error);
+    return false;
+  }
 }
