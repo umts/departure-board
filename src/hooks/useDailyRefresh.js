@@ -1,5 +1,8 @@
 import { useEffect } from "react";
 
+const REFRESH_START_HOUR = 2;
+const REFRESH_WINDOW_SECONDS = 2 * 60 * 60;
+
 export default function useDailyRefresh(enabled) {
   useEffect(() => {
     if (!enabled) {
@@ -11,9 +14,15 @@ export default function useDailyRefresh(enabled) {
   }, [enabled]);
 }
 
-export function scheduleDailyRefresh(reload, now = new Date()) {
+export function scheduleDailyRefresh(reload, now = new Date(), random = Math.random) {
   const nextRefresh = new Date(now);
-  nextRefresh.setHours(4, 0, 0, 0);
+  const randomSeconds = Math.floor(random() * REFRESH_WINDOW_SECONDS);
+  nextRefresh.setHours(
+    REFRESH_START_HOUR + Math.floor(randomSeconds / 60 / 60),
+    Math.floor((randomSeconds % (60 * 60)) / 60),
+    randomSeconds % 60,
+    0,
+  );
   if (nextRefresh <= now) {
     nextRefresh.setDate(nextRefresh.getDate() + 1);
   }
