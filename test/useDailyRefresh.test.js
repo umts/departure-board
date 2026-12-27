@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { scheduleDailyRefresh } from "../src/hooks/useDailyRefresh.js";
+import { refreshPage, scheduleDailyRefresh } from "../src/hooks/useDailyRefresh.js";
 
 describe("scheduleDailyRefresh", () => {
   beforeEach(() => {
@@ -47,5 +47,75 @@ describe("scheduleDailyRefresh", () => {
     expect(reload).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(reload).toHaveBeenCalledOnce();
+  });
+});
+
+describe("refreshPage", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("cache-busts the page and navigates only after a valid page check", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 5, 1));
+    const fetchPage = vi.fn().mockResolvedValue({
+      ok: true,
+      text: vi.fn().mockResolvedValue('<div id="root"></div>'),
+    });
+    const navigate = vi.fn();
+    const reportFailure = vi.fn();
+
+    await expect(
+      refreshPage(fetchPage, navigate, "https://example.test/?stopIds=1", reportFailure),
+    ).resolves.toBe(true);
+
+    const [url, options] = fetchPage.mock.calls[0];
+    expect(new URL(url).searchParams.get("stopIds")).toBe("1");
+    expect(new URL(url).searchParams.get("_refresh")).toBe(Date.now().toString());
+    expect(options).toEqual({ cache: "reload" });
+    expect(navigate).toHaveBeenCalledWith(url);
+    expect(reportFailure).not.toHaveBeenCalled();
+  });
+
+  it("keeps the current page when the page check fails", async () => {
+    const fetchPage = vi.fn().mockResolvedValue({ ok: false, status: 503 });
+    const navigate = vi.fn();
+    const reportFailure = vi.fn();
+
+    await expect(
+      refreshPage(fetchPage, navigate, "https://example.test/", reportFailure),
+    ).resolves.toBe(false);
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(reportFailure).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the current page when the page check response is not the board", async () => {
+    const fetchPage = vi.fn().mockResolvedValue({
+      ok: true,
+      text: vi.fn().mockResolvedValue("<html>Maintenance</html>"),
+    });
+    const navigate = vi.fn();
+    const reportFailure = vi.fn();
+
+    await expect(
+      refreshPage(fetchPage, navigate, "https://example.test/", reportFailure),
+    ).resolves.toBe(false);
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(reportFailure).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the current page when the page check request rejects", async () => {
+    const fetchPage = vi.fn().mockRejectedValue(new Error("network unavailable"));
+    const navigate = vi.fn();
+    const reportFailure = vi.fn();
+
+    await expect(
+      refreshPage(fetchPage, navigate, "https://example.test/", reportFailure),
+    ).resolves.toBe(false);
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(reportFailure).toHaveBeenCalledOnce();
   });
 });

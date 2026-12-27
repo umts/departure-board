@@ -15,6 +15,10 @@ Configuration options are passed using url search parameters (query strings) as 
 - `routeIds=1,2,3` (optional) a list of routes that you wish to display departures for (defaults to all).
 - `autoRefresh=false` (optional) disable the daily page reload at a randomized time between 2:00 and 4:00 AM local
   time (enabled by default).
+
+Scheduled reloads use a cache-busting URL and only navigate after the page responds successfully with the board app.
+Failed checks leave the current board running.
+
 - `gtfsScheduleUrl=https://your-domain.com/path` (optional) a url that serves your agency's gtfs schedule file (defaults
   to the PVTA's).
 - `gtfsRealtimeTripUpdatesUrl=https://your-domain.com/path` (optional) a url that serves your agency's gtfs
