@@ -9,27 +9,19 @@ const ScheduleRelationship =
   GtfsRealtimeBindings.transit_realtime.TripUpdate.StopTimeUpdate.ScheduleRelationship;
 
 const gtfsMocks = vi.hoisted(() => ({
-  useGtfsScheduleData: vi.fn(),
-  useGtfsRealtimeAlerts: vi.fn(),
-  useGtfsTripUpdates: vi.fn(),
+  useGtfsSchedule: vi.fn(),
+  useGtfsRealtime: vi.fn(),
 }));
 
-vi.mock("../src/hooks/useGtfsScheduleData.js", () => ({
-  default: gtfsMocks.useGtfsScheduleData,
-}));
-
-vi.mock("../src/hooks/useGtfsRealtimeAlerts.js", () => ({
-  default: gtfsMocks.useGtfsRealtimeAlerts,
-}));
-
-vi.mock("../src/hooks/useGtfsTripUpdates.js", () => ({
-  default: gtfsMocks.useGtfsTripUpdates,
+vi.mock("gtfs-react-hooks", () => ({
+  useGtfsSchedule: gtfsMocks.useGtfsSchedule,
+  useGtfsRealtime: gtfsMocks.useGtfsRealtime,
 }));
 
 function mockGtfs({ schedule, tripUpdates, alerts }) {
-  gtfsMocks.useGtfsScheduleData.mockReturnValue(schedule);
-  gtfsMocks.useGtfsTripUpdates.mockReturnValue(tripUpdates);
-  gtfsMocks.useGtfsRealtimeAlerts.mockReturnValue(alerts);
+  gtfsMocks.useGtfsSchedule.mockReturnValue({ data: schedule });
+  gtfsMocks.useGtfsRealtime.mockImplementationOnce(() => ({ data: tripUpdates }));
+  gtfsMocks.useGtfsRealtime.mockImplementationOnce(() => ({ data: alerts }));
 }
 
 function clearSearchParams() {
@@ -73,6 +65,8 @@ describe("App", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(currentUnixTime * 1000));
+    gtfsMocks.useGtfsSchedule.mockReturnValue({ data: undefined });
+    gtfsMocks.useGtfsRealtime.mockReturnValue({ data: undefined });
     setSearchParams({
       gtfsScheduleUrl: "schedule",
       gtfsRealtimeTripUpdatesUrl: "trip-updates",
