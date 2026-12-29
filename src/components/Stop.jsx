@@ -14,6 +14,7 @@ export default function Stop({ name, departures }) {
             destination={departure.destination}
             time={departure.time}
             color={departure.color}
+            cancelled={departure.cancelled}
           />
         ))}
       </ul>

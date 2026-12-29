@@ -27,6 +27,9 @@ export default function useConfig() {
       departureCount: parsePositiveInteger(
         searchParams.get("departureCount") || import.meta.env.VITE_DEPARTURE_COUNT,
       ),
+      showCancelledDepartures:
+        (searchParams.get("showCancelledDepartures") ||
+          import.meta.env.VITE_SHOW_CANCELLED_DEPARTURES) === "true",
       migrateWarning: searchParams.get("migrateWarning"),
     };
   }, []);

@@ -5,6 +5,8 @@
 .stop-departures {
   display: grid;
   grid-template-columns: min-content 1fr min-content;
+  grid-auto-rows: max-content;
+  align-content: start;
   row-gap: 0.5em;
   margin: 0;
   padding: 0;

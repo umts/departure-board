@@ -4,6 +4,8 @@ import buildIndex from "./buildIndex.js";
 
 const ScheduleRelationship =
   GtfsRealtimeBindings.transit_realtime.TripUpdate.StopTimeUpdate.ScheduleRelationship;
+const TripScheduleRelationship =
+  GtfsRealtimeBindings.transit_realtime.TripDescriptor.ScheduleRelationship;
 
 export default function departuresFromGtfs(
   gtfsSchedule,
@@ -11,6 +13,7 @@ export default function departuresFromGtfs(
   stopIds,
   routeIds,
   departureCount,
+  showCancelledDepartures,
 ) {
   if (
     gtfsSchedule?.routes === undefined ||
@@ -37,38 +40,45 @@ export default function departuresFromGtfs(
     tripsById,
     lastStopTimesByTripId,
     departureCount !== undefined,
+    showCancelledDepartures && departureCount !== undefined,
   );
 
   return transformToReactData(stops, updates, routeIds, tripsById, routesById, departureCount);
 }
 
-function earliestStopTimeUpdates(tripUpdates, tripsById, lastStopTimesByTripId, includeAll) {
+function earliestStopTimeUpdates(
+  tripUpdates,
+  tripsById,
+  lastStopTimesByTripId,
+  includeAll,
+  showCancelledDepartures,
+) {
   const stopTimeUpdates = includeAll ? [] : {};
   for (const tripUpdate of tripUpdates) {
     const trip = tripsById[tripUpdate.trip.tripId];
     if (trip === undefined) continue;
 
-    for (const stopTimeUpdate of tripUpdate.stopTimeUpdate) {
-      if (stopTimeUpdate.scheduleRelationship !== ScheduleRelationship.SCHEDULED) continue;
+    const cancelled = tripUpdate.trip.scheduleRelationship === TripScheduleRelationship.CANCELED;
+    if (includeAll && cancelled && !showCancelledDepartures) continue;
 
-      const headsign = trip.tripHeadsign;
-      const stopId = stopTimeUpdate.stopId;
-      const routeId = trip.routeId;
-      const tripId = trip.tripId;
-      const time = fromUnixTime((stopTimeUpdate.departure || stopTimeUpdate.arrival).time);
+    for (const stopTimeUpdate of tripUpdate.stopTimeUpdate ?? []) {
+      const departure = makeDeparture(
+        stopTimeUpdate,
+        trip,
+        lastStopTimesByTripId,
+        showCancelledDepartures && cancelled,
+      );
+      if (departure === undefined) continue;
 
-      if (isPast(time)) continue;
-      if (lastStopTimesByTripId[tripId]?.stopId === stopId) continue;
-
-      const departure = { stopId, tripId, routeId, time };
       if (includeAll) {
         stopTimeUpdates.push(departure);
       } else {
-        stopTimeUpdates[stopId] ??= {};
-        stopTimeUpdates[stopId][routeId] ??= {};
-        const previousDeparture = stopTimeUpdates[stopId][routeId][headsign];
-        if (previousDeparture === undefined || previousDeparture.time > time) {
-          stopTimeUpdates[stopId][routeId][headsign] = departure;
+        stopTimeUpdates[departure.stopId] ??= {};
+        stopTimeUpdates[departure.stopId][departure.routeId] ??= {};
+        const previousDeparture =
+          stopTimeUpdates[departure.stopId][departure.routeId][trip.tripHeadsign];
+        if (previousDeparture === undefined || previousDeparture.time > departure.time) {
+          stopTimeUpdates[departure.stopId][departure.routeId][trip.tripHeadsign] = departure;
         }
       }
     }
@@ -84,6 +94,25 @@ function earliestStopTimeUpdates(tripUpdates, tripsById, lastStopTimesByTripId, 
     }
   }
   return departures;
+}
+
+function makeDeparture(stopTimeUpdate, trip, lastStopTimesByTripId, cancelled) {
+  if (stopTimeUpdate.scheduleRelationship !== ScheduleRelationship.SCHEDULED) return;
+
+  const stopId = stopTimeUpdate.stopId;
+  const timeSeconds = stopTimeUpdate.departure?.time ?? stopTimeUpdate.arrival?.time;
+  if (timeSeconds === undefined) return;
+  const time = fromUnixTime(timeSeconds);
+  if (isPast(time)) return;
+  if (lastStopTimesByTripId[trip.tripId]?.stopId === stopId) return;
+
+  return {
+    stopId,
+    tripId: trip.tripId,
+    routeId: trip.routeId,
+    time,
+    cancelled,
+  };
 }
 
 function transformToReactData(stops, updates, routeIds, tripsById, routesById, departureCount) {
@@ -104,6 +133,7 @@ function transformToReactData(stops, updates, routeIds, tripsById, routesById, d
           time: update.time,
           color: `#${route.routeColor}`,
           routeSortOrder: route.routeSortOrder,
+          cancelled: update.cancelled,
         };
       })
       .filter(Boolean);

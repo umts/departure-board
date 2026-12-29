@@ -15,6 +15,8 @@ Configuration options are passed using url search parameters (query strings) as 
 - `routeIds=1,2,3` (optional) a list of routes that you wish to display departures for (defaults to all).
 - `departureCount=8` (optional) show only the soonest number of departures per stop, regardless of route and destination
   (defaults to the earliest departure for each route and destination).
+- `showCancelledDepartures=true` (optional) show cancelled departures with a strikethrough when `departureCount` is set
+  (defaults to false).
 - `gtfsScheduleUrl=https://your-domain.com/path` (optional) a url that serves your agency's gtfs schedule file (defaults
   to the PVTA's).
 - `gtfsRealtimeTripUpdatesUrl=https://your-domain.com/path` (optional) a url that serves your agency's gtfs
