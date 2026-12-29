@@ -7,6 +7,8 @@ import App from "../src/App.jsx";
 
 const ScheduleRelationship =
   GtfsRealtimeBindings.transit_realtime.TripUpdate.StopTimeUpdate.ScheduleRelationship;
+const TripScheduleRelationship =
+  GtfsRealtimeBindings.transit_realtime.TripDescriptor.ScheduleRelationship;
 
 const gtfsMocks = vi.hoisted(() => ({
   useGtfsScheduleData: vi.fn(),
@@ -30,6 +32,37 @@ function mockGtfs({ schedule, tripUpdates, alerts }) {
   gtfsMocks.useGtfsScheduleData.mockReturnValue(schedule);
   gtfsMocks.useGtfsTripUpdates.mockReturnValue(tripUpdates);
   gtfsMocks.useGtfsRealtimeAlerts.mockReturnValue(alerts);
+}
+
+function cancelledDepartureData() {
+  return {
+    schedule: {
+      routes: [{ routeId: "MY_ROUTE", routeShortName: "MR", routeColor: "111111" }],
+      trips: [{ tripId: "CANCELLED_TRIP", routeId: "MY_ROUTE", tripHeadsign: "My trip" }],
+      stops: [{ stopId: "MY_STOP", stopName: "My stop" }],
+      stopTimes: [{ tripId: "CANCELLED_TRIP", stopId: "LAST_STOP", stopSequence: "2" }],
+    },
+    tripUpdates: {
+      entity: [
+        {
+          tripUpdate: {
+            trip: {
+              tripId: "CANCELLED_TRIP",
+              scheduleRelationship: TripScheduleRelationship.CANCELED,
+            },
+            stopTimeUpdate: [
+              {
+                stopId: "MY_STOP",
+                scheduleRelationship: ScheduleRelationship.SCHEDULED,
+                departure: { time: 43200 + 60 * 5 },
+              },
+            ],
+          },
+        },
+      ],
+    },
+    alerts: { entity: [] },
+  };
 }
 
 function clearSearchParams() {
@@ -614,6 +647,82 @@ describe("App", () => {
     await expect.element(locateDeparture(stop, "12:08 pm")).not.toBeInTheDocument();
     await expect.element(locateDeparture(stop, "12:09 pm")).not.toBeInTheDocument();
     await expect.element(locateDeparture(stop, "12:10 pm")).not.toBeInTheDocument();
+  });
+
+  it("shows cancelled departures with a strikethrough in departure-count mode when enabled", async () => {
+    mockGtfs(cancelledDepartureData());
+
+    setSearchParams({
+      stopIds: "MY_STOP",
+      departureCount: "3",
+      showCancelledDepartures: "true",
+    });
+    await page.render(<App />);
+
+    const departure = locateDeparture(locateStop("My stop"), "My trip", "12:05 pm");
+    await expect.element(departure).toBeVisible();
+    await expect
+      .element(departure.getByText("MR"))
+      .toHaveStyle("text-decoration-line: line-through");
+    await expect
+      .element(departure.getByText("My trip"))
+      .toHaveStyle("text-decoration-line: line-through");
+    await expect
+      .element(departure.getByText("12:05 pm"))
+      .toHaveStyle("text-decoration-line: line-through");
+  });
+
+  it("omits cancelled departures in departure-count mode by default", async () => {
+    mockGtfs(cancelledDepartureData());
+
+    setSearchParams({ stopIds: "MY_STOP", departureCount: "3" });
+    await page.render(<App />);
+
+    await expect.element(locateDeparture(page, "My trip", "12:05 pm")).not.toBeInTheDocument();
+  });
+
+  it("ignores cancelled updates without a scheduled stop time", async () => {
+    const data = cancelledDepartureData();
+    data.tripUpdates.entity[0].tripUpdate.stopTimeUpdate = [
+      { stopId: "MY_STOP", scheduleRelationship: ScheduleRelationship.SCHEDULED },
+    ];
+    data.tripUpdates.entity.push({
+      tripUpdate: {
+        trip: {
+          tripId: "CANCELLED_TRIP",
+          scheduleRelationship: TripScheduleRelationship.CANCELED,
+        },
+      },
+    });
+    mockGtfs(data);
+
+    setSearchParams({
+      stopIds: "MY_STOP",
+      departureCount: "3",
+      showCancelledDepartures: "true",
+    });
+    await page.render(<App />);
+
+    await expect.element(locateDeparture(page, "My trip")).not.toBeInTheDocument();
+  });
+
+  it("does not apply the cancelled departure option outside departure-count mode", async () => {
+    mockGtfs(cancelledDepartureData());
+
+    setSearchParams({ stopIds: "MY_STOP", showCancelledDepartures: "true" });
+    await page.render(<App />);
+
+    const departure = locateDeparture(locateStop("My stop"), "My trip", "12:05 pm");
+    await expect.element(departure).toBeVisible();
+    await expect
+      .element(departure.getByText("MR"))
+      .not.toHaveStyle("text-decoration-line: line-through");
+    await expect
+      .element(departure.getByText("My trip"))
+      .not.toHaveStyle("text-decoration-line: line-through");
+    await expect
+      .element(departure.getByText("12:05 pm"))
+      .not.toHaveStyle("text-decoration-line: line-through");
   });
 
   it("does not render the last stop in each trip", async () => {

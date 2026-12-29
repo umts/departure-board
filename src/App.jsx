@@ -14,6 +14,7 @@ export default function App() {
     stopIds,
     routeIds,
     departureCount,
+    showCancelledDepartures,
     migrateWarning,
   } = useConfig();
 
@@ -29,6 +30,7 @@ export default function App() {
     stopIds,
     routeIds,
     departureCount,
+    showCancelledDepartures,
   );
   const alerts = alertsFromGtfs(gtfsSchedule, gtfsAlerts, stopIds, routeIds);
 

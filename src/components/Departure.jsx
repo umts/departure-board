@@ -3,11 +3,17 @@ import DepartureTimeFormatterContext from "../contexts/DepartureTimeFormatterCon
 import useRouteColors from "../hooks/useRouteColors.js";
 import classNames from "./Departure.module.scss";
 
-export default function Departure({ route, destination, time, color }) {
+export default function Departure({ route, destination, time, color, cancelled }) {
   const timeFormatter = useContext(DepartureTimeFormatterContext);
   const colorings = useRouteColors(color);
   return (
-    <li className={classNames["departure-container"]}>
+    <li
+      className={
+        cancelled
+          ? `${classNames["departure-container"]} ${classNames.cancelled}`
+          : classNames["departure-container"]
+      }
+    >
       <div className={classNames["departure-route"]} style={colorings}>
         {route}
       </div>
