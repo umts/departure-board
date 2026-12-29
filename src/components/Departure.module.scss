@@ -13,6 +13,11 @@ $border-width: 0.125em;
   display: contents;
 }
 
+.cancelled > div {
+  text-decoration: line-through;
+  text-decoration-thickness: 0.125em;
+}
+
 .departure-route {
   @include item;
 
@@ -40,8 +45,4 @@ $border-width: 0.125em;
   border-top-right-radius: $border-radius;
   justify-content: end;
   text-wrap: nowrap;
-
-  s {
-    text-decoration-thickness: 0.125em;
-  }
 }

@@ -661,7 +661,15 @@ describe("App", () => {
 
     const departure = locateDeparture(locateStop("My stop"), "My trip", "12:05 pm");
     await expect.element(departure).toBeVisible();
-    await expect.element(departure.locator("s")).toBeVisible();
+    await expect
+      .element(departure.getByText("MR"))
+      .toHaveStyle("text-decoration-line: line-through");
+    await expect
+      .element(departure.getByText("My trip"))
+      .toHaveStyle("text-decoration-line: line-through");
+    await expect
+      .element(departure.getByText("12:05 pm"))
+      .toHaveStyle("text-decoration-line: line-through");
   });
 
   it("omits cancelled departures in departure-count mode by default", async () => {
@@ -706,7 +714,15 @@ describe("App", () => {
 
     const departure = locateDeparture(locateStop("My stop"), "My trip", "12:05 pm");
     await expect.element(departure).toBeVisible();
-    await expect.element(departure.locator("s")).not.toBeInTheDocument();
+    await expect
+      .element(departure.getByText("MR"))
+      .not.toHaveStyle("text-decoration-line: line-through");
+    await expect
+      .element(departure.getByText("My trip"))
+      .not.toHaveStyle("text-decoration-line: line-through");
+    await expect
+      .element(departure.getByText("12:05 pm"))
+      .not.toHaveStyle("text-decoration-line: line-through");
   });
 
   it("does not render the last stop in each trip", async () => {

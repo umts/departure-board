@@ -7,7 +7,13 @@ export default function Departure({ route, destination, time, color, cancelled }
   const timeFormatter = useContext(DepartureTimeFormatterContext);
   const colorings = useRouteColors(color);
   return (
-    <li className={classNames["departure-container"]}>
+    <li
+      className={
+        cancelled
+          ? `${classNames["departure-container"]} ${classNames.cancelled}`
+          : classNames["departure-container"]
+      }
+    >
       <div className={classNames["departure-route"]} style={colorings}>
         {route}
       </div>
@@ -15,7 +21,7 @@ export default function Departure({ route, destination, time, color, cancelled }
         {destination}
       </div>
       <div className={classNames["departure-time"]} style={colorings}>
-        {cancelled ? <s>{timeFormatter(time)}</s> : timeFormatter(time)}
+        {timeFormatter(time)}
       </div>
     </li>
   );
